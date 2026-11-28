@@ -1,18 +1,20 @@
 package com.purelilith.networkscanner.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,20 +37,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.purelilith.networkscanner.R
 import com.purelilith.networkscanner.ui.components.blockTouches
 import com.purelilith.networkscanner.ui.screens.BlacklistScreen
 import com.purelilith.networkscanner.ui.screens.DevicesScreen
 import com.purelilith.networkscanner.ui.screens.JournalScreen
 import com.purelilith.networkscanner.ui.screens.ScannerScreen
 import com.purelilith.networkscanner.ui.theme.appBackgroundBrush
-import androidx.annotation.DrawableRes
-import androidx.compose.ui.res.painterResource
-import com.purelilith.networkscanner.R
+import com.purelilith.networkscanner.ui.theme.appColors
 
 private enum class Tab(val title: String, @DrawableRes val iconRes: Int) {
     Scanner("Сканер", R.drawable.ic_tab_scanner),
@@ -127,27 +127,31 @@ private fun FloatingTabBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit
 ) {
-    Surface(
+    Box(
         modifier = Modifier
+            .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 4.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Tab.entries.forEachIndexed { index, tab ->
-                TabItem(
-                    tab = tab,
-                    selected = index == selectedIndex,
-                    onClick = { onSelect(index) },
-                    modifier = Modifier.weight(1f)
-                )
+            Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Tab.entries.forEachIndexed { index, tab ->
+                    TabItem(
+                        tab = tab,
+                        selected = index == selectedIndex,
+                        onClick = { onSelect(index) }
+                    )
+                }
             }
         }
     }
@@ -157,45 +161,46 @@ private fun FloatingTabBar(
 private fun TabItem(
     tab: Tab,
     selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        animationSpec = tween(durationMillis = 160),
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = tween(durationMillis = 200),
         label = "tabBackground"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = tween(durationMillis = 160),
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.appColors.navInactive,
+        animationSpec = tween(durationMillis = 200),
         label = "tabContent"
     )
 
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
             .background(backgroundColor)
             .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             painter = painterResource(tab.iconRes),
-            contentDescription = null,
+            contentDescription = tab.title,
             tint = contentColor,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(24.dp)
         )
-        Text(
-            text = tab.title,
-            style = MaterialTheme.typography.labelMedium,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(animationSpec = tween(200)) + expandHorizontally(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(120)) + shrinkHorizontally(animationSpec = tween(220))
+        ) {
+            Text(
+                text = tab.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
     }
 }

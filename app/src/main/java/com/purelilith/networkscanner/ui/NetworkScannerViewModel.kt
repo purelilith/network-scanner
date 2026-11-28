@@ -134,13 +134,31 @@ class NetworkScannerViewModel(application: Application) : AndroidViewModel(appli
     }
 }
 
-fun formatLastScanTime(lastTime: Long?): String {
-    if (lastTime == null) return "Сеть еще не сканировали"
+fun formatLastScanTime(lastTime: Long?, now: Long = System.currentTimeMillis()): String {
+    if (lastTime == null) return "Сеть ещё не сканировали"
 
-    val diffMinutes = (System.currentTimeMillis() - lastTime) / 60000
+    val minutes = (now - lastTime) / 60_000
     return when {
-        diffMinutes < 1 -> "Только что"
-        diffMinutes == 1L -> "1 минуту назад"
-        else -> "$diffMinutes минут назад"
+        minutes < 1 -> "Только что"
+        minutes < 60 -> "$minutes ${pluralRu(minutes, "минуту", "минуты", "минут")} назад"
+        minutes < 24 * 60 -> {
+            val hours = minutes / 60
+            "$hours ${pluralRu(hours, "час", "часа", "часов")} назад"
+        }
+        else -> {
+            val days = minutes / (24 * 60)
+            "$days ${pluralRu(days, "день", "дня", "дней")} назад"
+        }
+    }
+}
+
+private fun pluralRu(n: Long, one: String, few: String, many: String): String {
+    val lastDigit = n % 10
+    val lastTwoDigits = n % 100
+    return when {
+        lastTwoDigits in 11L..14L -> many
+        lastDigit == 1L -> one
+        lastDigit in 2L..4L -> few
+        else -> many
     }
 }

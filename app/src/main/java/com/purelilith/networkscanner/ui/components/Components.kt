@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,13 +21,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.purelilith.networkscanner.R
 import com.purelilith.networkscanner.data.scanner.DeviceType
+import com.purelilith.networkscanner.ui.theme.appColors
 
 @DrawableRes
 fun DeviceType.iconRes(): Int = when (this) {
@@ -60,19 +62,19 @@ fun DeviceType.iconRes(): Int = when (this) {
 fun IconBadge(
     @DrawableRes iconRes: Int,
     modifier: Modifier = Modifier,
-    size: Dp = 50.dp
+    size: Dp = 48.dp
 ) {
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(MaterialTheme.appColors.badgeBackground),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            tint = MaterialTheme.appColors.badgeIcon,
             modifier = Modifier.size(size / 2)
         )
     }
@@ -81,6 +83,22 @@ fun IconBadge(
 @Composable
 fun DeviceBadge(type: DeviceType, modifier: Modifier = Modifier) {
     IconBadge(iconRes = type.iconRes(), modifier = modifier)
+}
+
+@Composable
+fun StatusDot(
+    online: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 8.dp
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                if (online) MaterialTheme.appColors.accent else MaterialTheme.colorScheme.outline
+            )
+    )
 }
 
 @Composable
@@ -101,7 +119,7 @@ fun ListCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val shape = MaterialTheme.shapes.large
@@ -128,17 +146,17 @@ fun DeviceRow(
     type: DeviceType,
     modifier: Modifier = Modifier,
     isGuess: Boolean = false,
-    trailingText: String? = null,
+    ip: String? = null,
+    isOnline: Boolean? = null,
+    statusText: String? = null,
     onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 22.dp),
     trailing: (@Composable () -> Unit)? = null
 ) {
     ListCard(
         modifier = modifier,
         onClick = onClick,
-        containerColor = containerColor,
-        contentPadding = contentPadding
+        containerColor = containerColor
     ) {
         DeviceBadge(type)
         Column(modifier = Modifier.weight(1f)) {
@@ -146,10 +164,13 @@ fun DeviceRow(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = type.label,
                     style = MaterialTheme.typography.bodyMedium,
@@ -164,12 +185,34 @@ fun DeviceRow(
                 }
             }
         }
-        if (trailingText != null) {
-            Text(
-                text = trailingText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (ip != null || statusText != null) {
+            Column(horizontalAlignment = Alignment.End) {
+                if (ip != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isOnline != null) {
+                            StatusDot(online = isOnline)
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = ip,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                if (statusText != null) {
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isOnline == true) {
+                            MaterialTheme.appColors.accent
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
         }
         trailing?.invoke()
     }
@@ -202,7 +245,9 @@ fun ScreenHeader(
                 )
             }
         }
-        actions()
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            actions()
+        }
     }
 }
 
@@ -213,16 +258,20 @@ fun HeaderIconButton(
     onClick: () -> Unit,
     enabled: Boolean = true
 ) {
-    IconButton(onClick = onClick, enabled = enabled) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(44.dp)
+    ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = description,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
 
-enum class ButtonKind { Primary, Tonal, Danger, Plain }
+enum class ButtonKind { Primary, Tonal, Danger, Plain, OnHero }
 
 @Composable
 fun AppButton(
@@ -234,21 +283,29 @@ fun AppButton(
     enabled: Boolean = true,
     loading: Boolean = false
 ) {
-    val buttonModifier = modifier.heightIn(min = 48.dp)
+    val buttonModifier = modifier.heightIn(min = 52.dp)
     val content: @Composable RowScope.() -> Unit = {
         if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
                 strokeWidth = 2.dp,
                 color = LocalContentColor.current
             )
             Spacer(modifier = Modifier.width(10.dp))
         } else if (iconRes != null) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(LocalContentColor.current.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(10.dp))
         }
         Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -283,7 +340,45 @@ fun AppButton(
             enabled = enabled,
             content = content
         )
+        ButtonKind.OnHero -> Button(
+            onClick = onClick,
+            modifier = buttonModifier,
+            enabled = enabled,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.onPrimary,
+                contentColor = MaterialTheme.colorScheme.primary,
+                disabledContainerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
+                disabledContentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+            ),
+            content = content
+        )
     }
+}
+
+@Composable
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = { Text(placeholder) },
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
 }
 
 @Composable
@@ -331,7 +426,7 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        IconBadge(iconRes = iconRes, size = 72.dp)
+        IconBadge(iconRes = iconRes, size = 80.dp)
         Spacer(modifier = Modifier.size(20.dp))
         Text(
             text = title,
@@ -360,6 +455,7 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(text = title) },
         text = { Text(text = text) },

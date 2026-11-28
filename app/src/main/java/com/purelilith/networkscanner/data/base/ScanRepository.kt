@@ -81,7 +81,7 @@ class ScanRepository(private val db: AppDatabase) {
 
             val entities = byKey.map { (key, device) ->
                 val old = existing[key]
-                val keepOldType = old != null && !old.typeIsGuess
+                val keepOldType = old != null && !old.typeIsGuess && old.deviceType != "UNKNOWN"
 
                 DeviceEntity(
                     deviceKey = key,

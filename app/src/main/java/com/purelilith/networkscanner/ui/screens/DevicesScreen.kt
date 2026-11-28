@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +30,8 @@ import com.purelilith.networkscanner.ui.components.DeviceRow
 import com.purelilith.networkscanner.ui.components.EmptyState
 import com.purelilith.networkscanner.ui.components.HeaderIconButton
 import com.purelilith.networkscanner.ui.components.ScreenHeader
+import com.purelilith.networkscanner.ui.components.SearchField
+import com.purelilith.networkscanner.ui.components.formatShortDate
 import com.purelilith.networkscanner.ui.components.rememberLastNonNull
 
 @Composable
@@ -37,11 +41,30 @@ fun DevicesScreen(
     modifier: Modifier = Modifier
 ) {
     val knownDevices by viewModel.knownDevices.collectAsState()
+    val scanResult by viewModel.devices.collectAsState()
+    val lastScanTime by viewModel.lastScanTime.collectAsState()
 
+    var query by remember { mutableStateOf("") }
     var selectedKey by remember { mutableStateOf<String?>(null) }
     var deviceToIgnore by remember { mutableStateOf<DeviceEntity?>(null) }
     var deviceToDelete by remember { mutableStateOf<DeviceEntity?>(null) }
     var showDeleteAll by remember { mutableStateOf(false) }
+
+    val scannedThisSession = lastScanTime != null
+    val onlineIps = remember(scanResult) { scanResult.map { it.ip }.toSet() }
+
+    val visibleDevices = remember(knownDevices, query, onlineIps) {
+        val q = query.trim().lowercase()
+        knownDevices
+            .filter { device ->
+                q.isEmpty() ||
+                        device.customName.lowercase().contains(q) ||
+                        device.title.lowercase().contains(q) ||
+                        (device.lastIp ?: "").contains(q) ||
+                        DeviceType.fromName(device.deviceType).label.lowercase().contains(q)
+            }
+            .sortedByDescending { it.lastIp in onlineIps }
+    }
 
     val selectedDevice = knownDevices.firstOrNull { it.deviceKey == selectedKey }
     val shownDevice = rememberLastNonNull(selectedDevice)
@@ -55,7 +78,7 @@ fun DevicesScreen(
             ScreenHeader(
                 title = "Устройства",
                 subtitle = if (knownDevices.isEmpty()) null else "Сохранено: ${knownDevices.size}",
-                modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 12.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
                 actions = {
                     HeaderIconButton(
                         iconRes = R.drawable.ic_act_block,
@@ -81,20 +104,41 @@ fun DevicesScreen(
                         .fillMaxWidth()
                 )
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(knownDevices, key = { it.deviceKey }) { device ->
-                        val type = DeviceType.fromName(device.deviceType)
-                        DeviceRow(
-                            title = device.customName.ifBlank { device.title },
-                            type = type,
-                            isGuess = device.typeIsGuess && type != DeviceType.UNKNOWN,
-                            trailingText = device.lastIp,
-                            onClick = { selectedKey = device.deviceKey }
-                        )
+                SearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Поиск по названию, IP или типу",
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
+                )
+
+                if (visibleDevices.isEmpty()) {
+                    Text(
+                        text = "Ничего не найдено",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(visibleDevices, key = { it.deviceKey }) { device ->
+                            val type = DeviceType.fromName(device.deviceType)
+                            val online: Boolean? =
+                                if (scannedThisSession) device.lastIp in onlineIps else null
+
+                            DeviceRow(
+                                title = device.customName.ifBlank { device.title },
+                                type = type,
+                                isGuess = device.typeIsGuess && type != DeviceType.UNKNOWN,
+                                ip = device.lastIp,
+                                isOnline = online,
+                                statusText = if (online == true) "В сети" else formatShortDate(device.lastSeen),
+                                onClick = { selectedKey = device.deviceKey }
+                            )
+                        }
                     }
                 }
             }

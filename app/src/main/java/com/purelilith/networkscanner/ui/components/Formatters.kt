@@ -7,6 +7,7 @@ import java.util.Locale
 
 private val sameYearFormat by lazy { SimpleDateFormat("d MMMM, HH:mm", Locale("ru")) }
 private val otherYearFormat by lazy { SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("ru")) }
+private val shortDateFormat by lazy { SimpleDateFormat("d MMM", Locale("ru")) }
 
 fun formatDateTime(timestamp: Long): String {
     val currentYear = Calendar.getInstance().get(Calendar.YEAR)
@@ -15,14 +16,17 @@ fun formatDateTime(timestamp: Long): String {
     return format.format(Date(timestamp))
 }
 
-fun devicesCountText(count: Int): String {
+fun formatShortDate(timestamp: Long): String = shortDateFormat.format(Date(timestamp))
+
+fun devicesWord(count: Int): String {
     val lastDigit = count % 10
     val lastTwoDigits = count % 100
-    val word = when {
+    return when {
         lastTwoDigits in 11..14 -> "устройств"
         lastDigit == 1 -> "устройство"
         lastDigit in 2..4 -> "устройства"
         else -> "устройств"
     }
-    return "$count $word"
 }
+
+fun devicesCountText(count: Int): String = "$count ${devicesWord(count)}"

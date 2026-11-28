@@ -198,7 +198,7 @@ private fun ScanDetailsScreen(
                 DeviceRow(
                     title = device.customName.ifBlank { device.title },
                     type = DeviceType.fromName(device.deviceType),
-                    trailingText = device.lastIp
+                    ip = device.lastIp
                 )
             }
 

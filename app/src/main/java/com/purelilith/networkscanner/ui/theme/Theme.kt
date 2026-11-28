@@ -7,107 +7,134 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 
+@Immutable
+data class AppColors(
+    val accent: Color,
+    val badgeBackground: Color,
+    val badgeIcon: Color,
+    val navInactive: Color
+)
+
+private val LightAppColors = AppColors(
+    accent = LightAccent,
+    badgeBackground = LightBadgeBackground,
+    badgeIcon = LightBadgeIcon,
+    navInactive = LightMuted
+)
+
+private val DarkAppColors = AppColors(
+    accent = DarkAccent,
+    badgeBackground = DarkBadgeBackground,
+    badgeIcon = DarkBadgeIcon,
+    navInactive = DarkMuted
+)
+
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
+val LocalAppColors = staticCompositionLocalOf { LightAppColors }
+
+val MaterialTheme.appColors: AppColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalAppColors.current
+
 private val LightColorScheme = lightColorScheme(
-    primary = Sea,
+    primary = LightPrimary,
     onPrimary = Color.White,
-    primaryContainer = SeaSoft,
-    onPrimaryContainer = SeaDeep,
-    secondary = Color(0xFF4B6A74),
+    primaryContainer = Color(0xFFDDE3FF),
+    onPrimaryContainer = Color(0xFF14178F),
+    secondary = Color(0xFF475569),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCEBEF),
-    onSecondaryContainer = SeaDeep,
-    tertiary = Color(0xFF8A6A12),
+    secondaryContainer = LightLine,
+    onSecondaryContainer = LightText,
+    tertiary = Color(0xFFB45309),
     onTertiary = Color.White,
-    tertiaryContainer = Sand,
-    onTertiaryContainer = SandDeep,
-    error = Rust,
+    tertiaryContainer = Color(0xFFFEF3C7),
+    onTertiaryContainer = Color(0xFF78350F),
+    error = Color(0xFFDC2626),
     onError = Color.White,
-    errorContainer = RustSoft,
-    onErrorContainer = RustDeep,
-    background = Mist,
-    onBackground = Ink,
-    surface = Mist,
-    onSurface = Ink,
-    surfaceVariant = Color(0xFFE3EAEE),
-    onSurfaceVariant = InkSoft,
-    outline = Color(0xFF8A99A3),
-    outlineVariant = Line,
-    surfaceContainerLowest = Paper,
-    surfaceContainerLow = Paper,
-    surfaceContainer = Color(0xFFEDF2F5),
-    surfaceContainerHigh = Color(0xFFE6ECF0),
-    surfaceContainerHighest = Color(0xFFDFE7EC)
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF7F1D1D),
+    background = LightBackground,
+    onBackground = LightText,
+    surface = LightBackground,
+    onSurface = LightText,
+    surfaceVariant = LightSurface,
+    onSurfaceVariant = LightMuted,
+    outline = Color(0xFF94A3B8),
+    outlineVariant = LightLine,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = LightSurface,
+    surfaceContainer = Color(0xFFDAE2EC),
+    surfaceContainerHigh = Color(0xFFD2DBE6),
+    surfaceContainerHighest = LightLine
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = SeaLight,
-    onPrimary = Color(0xFF00363E),
-    primaryContainer = SeaNight,
-    onPrimaryContainer = SeaPale,
-    secondary = Color(0xFFA9C3CC),
-    onSecondary = Color(0xFF1A333B),
-    secondaryContainer = Color(0xFF1B3A44),
-    onSecondaryContainer = Color(0xFFD2E8EE),
-    tertiary = SandLight,
-    onTertiary = Color(0xFF3A2D00),
-    tertiaryContainer = SandNight,
-    onTertiaryContainer = SandPale,
-    error = RustLight,
-    onError = Color(0xFF4A1208),
-    errorContainer = RustNight,
-    onErrorContainer = RustPale,
-    background = Night,
-    onBackground = Snow,
-    surface = Night,
-    onSurface = Snow,
-    surfaceVariant = Color(0xFF22323B),
-    onSurfaceVariant = SnowSoft,
-    outline = Color(0xFF62767F),
-    outlineVariant = LineDark,
-    surfaceContainerLowest = Color(0xFF0A1216),
-    surfaceContainerLow = Panel,
-    surfaceContainer = Color(0xFF1B2B34),
-    surfaceContainerHigh = Color(0xFF21333D),
-    surfaceContainerHighest = Color(0xFF283C47)
+    primary = DarkPrimary,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF1E3A8A),
+    onPrimaryContainer = Color(0xFFDBEAFE),
+    secondary = DarkMuted,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkLine,
+    onSecondaryContainer = DarkText,
+    tertiary = Color(0xFFFCD34D),
+    onTertiary = Color(0xFF3B2F0B),
+    tertiaryContainer = Color(0xFF3B2F0B),
+    onTertiaryContainer = Color(0xFFFCD34D),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF2B0A0A),
+    errorContainer = Color(0xFF4C1D1D),
+    onErrorContainer = Color(0xFFFECACA),
+    background = DarkBackground,
+    onBackground = DarkText,
+    surface = DarkBackground,
+    onSurface = DarkText,
+    surfaceVariant = DarkSurface,
+    onSurfaceVariant = DarkMuted,
+    outline = Color(0xFF64748B),
+    outlineVariant = DarkLine,
+    surfaceContainerLowest = Color(0xFF0B1220),
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = Color(0xFF243044),
+    surfaceContainerHigh = Color(0xFF2B3A52),
+    surfaceContainerHighest = DarkLine
 )
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
-fun appBackgroundBrush(darkTheme: Boolean = LocalIsDarkTheme.current): Brush {
-    return remember(darkTheme) {
-        val top = if (darkTheme) NightTop else MistTop
-        val base = if (darkTheme) Night else Mist
-        Brush.verticalGradient(
-            0f to top,
-            0.5f to base,
-            1f to base
-        )
-    }
-}
+fun appBackgroundBrush(): Brush = SolidColor(MaterialTheme.colorScheme.background)
 
 @Composable
 fun NetworkScannerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-        typography = Typography,
-        shapes = AppShapes,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalIsDarkTheme provides darkTheme,
+        LocalAppColors provides if (darkTheme) DarkAppColors else LightAppColors
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = Typography,
+            shapes = AppShapes,
+            content = content
+        )
+    }
 }
