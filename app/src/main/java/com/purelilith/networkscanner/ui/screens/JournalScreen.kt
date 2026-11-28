@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import com.purelilith.networkscanner.ui.theme.appColors
 @Composable
 fun JournalScreen(
     viewModel: NetworkScannerViewModel,
+    onDetailOpenChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val history by viewModel.scanHistory.collectAsState()
@@ -55,6 +58,10 @@ fun JournalScreen(
     var scanToDelete by remember { mutableStateOf<ScanEntity?>(null) }
 
     val shownScan = rememberLastNonNull(selectedScan)
+
+    LaunchedEffect(selectedScan != null) {
+        onDetailOpenChange(selectedScan != null)
+    }
 
     BackHandler(enabled = selectedScan != null) {
         selectedScan = null
@@ -172,11 +179,15 @@ private fun ScanDetailsScreen(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
         ScreenHeader(
             title = formatDateTime(scan.startedAt),
             subtitle = devicesCountText(scan.deviceCount),
-            modifier = Modifier.padding(start = 8.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
             navigationIcon = {
                 HeaderIconButton(
                     iconRes = R.drawable.ic_act_back,

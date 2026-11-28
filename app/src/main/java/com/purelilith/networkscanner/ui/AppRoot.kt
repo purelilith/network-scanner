@@ -77,13 +77,14 @@ fun AppRoot() {
 
         var currentTab by remember { mutableStateOf(Tab.Scanner) }
         var showBlacklist by remember { mutableStateOf(false) }
+        var isDetailOpen by remember { mutableStateOf(false) }
         var showClearDevices by remember { mutableStateOf(false) }
         var showClearJournal by remember { mutableStateOf(false) }
 
         BackHandler(enabled = showBlacklist) {
             showBlacklist = false
         }
-        BackHandler(enabled = !showBlacklist && currentTab != Tab.Scanner) {
+        BackHandler(enabled = !showBlacklist && !isDetailOpen && currentTab != Tab.Scanner) {
             currentTab = Tab.Scanner
         }
 
@@ -101,7 +102,7 @@ fun AppRoot() {
             Scaffold(
                 containerColor = Color.Transparent,
                 topBar = {
-                    if (!showBlacklist) {
+                    if (!showBlacklist && !isDetailOpen) {
                         GlobalTopBar(
                             darkTheme = darkTheme,
                             canClear = canClearCurrent,
@@ -122,6 +123,7 @@ fun AppRoot() {
                         selectedIndex = currentTab.ordinal,
                         onSelect = { index ->
                             showBlacklist = false
+                            isDetailOpen = false
                             currentTab = Tab.entries[index]
                         }
                     )
@@ -134,9 +136,18 @@ fun AppRoot() {
                         label = "tabCrossfade"
                     ) { tab ->
                         when (tab) {
-                            Tab.Scanner -> ScannerScreen(viewModel = viewModel)
-                            Tab.Devices -> DevicesScreen(viewModel = viewModel)
-                            Tab.Journal -> JournalScreen(viewModel = viewModel)
+                            Tab.Scanner -> ScannerScreen(
+                                viewModel = viewModel,
+                                onDetailOpenChange = { isDetailOpen = it }
+                            )
+                            Tab.Devices -> DevicesScreen(
+                                viewModel = viewModel,
+                                onDetailOpenChange = { isDetailOpen = it }
+                            )
+                            Tab.Journal -> JournalScreen(
+                                viewModel = viewModel,
+                                onDetailOpenChange = { isDetailOpen = it }
+                            )
                         }
                     }
 

@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import com.purelilith.networkscanner.ui.theme.appColors
 @Composable
 fun DevicesScreen(
     viewModel: NetworkScannerViewModel,
+    onDetailOpenChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val knownDevices by viewModel.knownDevices.collectAsState()
@@ -69,6 +71,10 @@ fun DevicesScreen(
 
     val selectedDevice = knownDevices.firstOrNull { it.deviceKey == selectedKey }
     val shownDevice = rememberLastNonNull(selectedDevice)
+
+    LaunchedEffect(selectedDevice != null) {
+        onDetailOpenChange(selectedDevice != null)
+    }
 
     BackHandler(enabled = selectedDevice != null) {
         selectedKey = null
@@ -140,7 +146,7 @@ fun DevicesScreen(
                 DeviceDetailsScreen(
                     device = shownDevice,
                     viewModel = viewModel,
-                    onBack = { selectedKey = null },
+                    onBack = { selectedKey = null }
                 )
             }
         }

@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun ScannerScreen(
     viewModel: NetworkScannerViewModel,
+    onDetailOpenChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val devices by viewModel.devices.collectAsState()
@@ -76,6 +77,10 @@ fun ScannerScreen(
     var selectedKey by remember { mutableStateOf<String?>(null) }
     val selectedDevice = knownDevices.firstOrNull { it.deviceKey == selectedKey }
     val shownDevice = rememberLastNonNull(selectedDevice)
+
+    LaunchedEffect(selectedDevice != null) {
+        onDetailOpenChange(selectedDevice != null)
+    }
 
     BackHandler(enabled = selectedDevice != null) {
         selectedKey = null
