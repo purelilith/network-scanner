@@ -21,21 +21,24 @@ data class AppColors(
     val accent: Color,
     val badgeBackground: Color,
     val badgeIcon: Color,
-    val navInactive: Color
+    val navInactive: Color,
+    val scanCardTint: Color
 )
 
 private val LightAppColors = AppColors(
     accent = LightAccent,
     badgeBackground = LightBadgeBackground,
     badgeIcon = LightBadgeIcon,
-    navInactive = LightMuted
+    navInactive = LightMuted,
+    scanCardTint = Color(0xFFE8EEF7)
 )
 
 private val DarkAppColors = AppColors(
     accent = DarkAccent,
     badgeBackground = DarkBadgeBackground,
     badgeIcon = DarkBadgeIcon,
-    navInactive = DarkMuted
+    navInactive = DarkMuted,
+    scanCardTint = Color(0xFF1B2A42)
 )
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }

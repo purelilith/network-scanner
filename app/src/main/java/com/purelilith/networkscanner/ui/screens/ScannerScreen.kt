@@ -47,6 +47,7 @@ import com.purelilith.networkscanner.ui.components.StatusDot
 import com.purelilith.networkscanner.ui.components.devicesWord
 import com.purelilith.networkscanner.ui.components.rememberLastNonNull
 import com.purelilith.networkscanner.ui.formatLastScanTime
+import com.purelilith.networkscanner.ui.theme.appColors
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +92,7 @@ fun ScannerScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
@@ -127,14 +128,14 @@ fun ScannerScreen(
                     val entity = knownByIp[device.ip]
                     val title = entity?.customName?.takeIf { it.isNotBlank() } ?: device.name.title
                     val type = if (entity != null) DeviceType.fromName(entity.deviceType) else device.type
-                    val typeIsGuess = if (entity != null) entity.typeIsGuess else device.typeIsGuess
 
                     DeviceRow(
                         title = title,
                         type = type,
-                        isGuess = typeIsGuess && type != DeviceType.UNKNOWN,
                         ip = device.ip,
                         isOnline = true,
+                        allowMultilineTitle = true,
+                        containerColor = MaterialTheme.appColors.scanCardTint,
                         onClick = if (entity != null) ({ selectedKey = entity.deviceKey }) else null
                     )
                 }

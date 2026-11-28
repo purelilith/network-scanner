@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,27 +63,40 @@ fun DeviceType.iconRes(): Int = when (this) {
 fun IconBadge(
     @DrawableRes iconRes: Int,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp
+    size: Dp = 48.dp,
+    cornerRadius: Dp = 14.dp,
+    containerColor: Color = MaterialTheme.appColors.badgeBackground,
+    iconTint: Color = MaterialTheme.appColors.badgeIcon
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.appColors.badgeBackground),
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.appColors.badgeIcon,
-            modifier = Modifier.size(size / 2)
+            tint = iconTint,
+            modifier = Modifier.size(size * 0.5f)
         )
     }
 }
 
 @Composable
-fun DeviceBadge(type: DeviceType, modifier: Modifier = Modifier) {
-    IconBadge(iconRes = type.iconRes(), modifier = modifier)
+fun DeviceBadge(
+    type: DeviceType,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.appColors.badgeBackground,
+    iconTint: Color = MaterialTheme.appColors.badgeIcon
+) {
+    IconBadge(
+        iconRes = type.iconRes(),
+        modifier = modifier,
+        containerColor = containerColor,
+        iconTint = iconTint
+    )
 }
 
 @Composable
@@ -149,6 +163,9 @@ fun DeviceRow(
     ip: String? = null,
     isOnline: Boolean? = null,
     statusText: String? = null,
+    allowMultilineTitle: Boolean = false,
+    badgeContainerColor: Color = MaterialTheme.appColors.badgeBackground,
+    badgeIconTint: Color = MaterialTheme.appColors.badgeIcon,
     onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     trailing: (@Composable () -> Unit)? = null
@@ -158,14 +175,18 @@ fun DeviceRow(
         onClick = onClick,
         containerColor = containerColor
     ) {
-        DeviceBadge(type)
+        DeviceBadge(
+            type = type,
+            containerColor = badgeContainerColor,
+            iconTint = badgeIconTint
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = if (allowMultilineTitle) Int.MAX_VALUE else 2,
+                overflow = if (allowMultilineTitle) TextOverflow.Clip else TextOverflow.Ellipsis
             )
             Row(
                 modifier = Modifier.padding(top = 2.dp),
@@ -175,11 +196,11 @@ fun DeviceRow(
                     text = type.label,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = if (allowMultilineTitle) Int.MAX_VALUE else 1,
+                    overflow = if (allowMultilineTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (isGuess) {
+                if (isGuess && !allowMultilineTitle) {
                     Spacer(modifier = Modifier.width(8.dp))
                     GuessPill()
                 }
@@ -426,7 +447,7 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        IconBadge(iconRes = iconRes, size = 80.dp)
+        IconBadge(iconRes = iconRes, size = 80.dp, cornerRadius = 22.dp)
         Spacer(modifier = Modifier.size(20.dp))
         Text(
             text = title,

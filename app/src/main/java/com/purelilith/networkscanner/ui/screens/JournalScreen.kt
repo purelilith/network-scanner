@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,6 +41,7 @@ import com.purelilith.networkscanner.ui.components.ScreenHeader
 import com.purelilith.networkscanner.ui.components.devicesCountText
 import com.purelilith.networkscanner.ui.components.formatDateTime
 import com.purelilith.networkscanner.ui.components.rememberLastNonNull
+import com.purelilith.networkscanner.ui.theme.appColors
 
 @Composable
 fun JournalScreen(
@@ -49,7 +53,6 @@ fun JournalScreen(
 
     var selectedScan by remember { mutableStateOf<ScanEntity?>(null) }
     var scanToDelete by remember { mutableStateOf<ScanEntity?>(null) }
-    var showDeleteAll by remember { mutableStateOf(false) }
 
     val shownScan = rememberLastNonNull(selectedScan)
 
@@ -58,56 +61,47 @@ fun JournalScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            ScreenHeader(
-                title = "Журнал",
-                subtitle = if (history.isEmpty()) null else "Сканирований: ${history.size}",
-                modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 12.dp),
-                actions = {
-                    HeaderIconButton(
-                        iconRes = R.drawable.ic_act_delete_sweep,
-                        description = "Очистить журнал",
-                        onClick = { showDeleteAll = true },
-                        enabled = history.isNotEmpty()
-                    )
-                }
-            )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                JournalHero(count = history.size)
+            }
 
             if (history.isEmpty()) {
-                EmptyState(
-                    iconRes = R.drawable.ic_tab_journal,
-                    title = "Журнал пуст",
-                    text = "Здесь появится запись о каждом сканировании сети.",
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
+                item {
+                    EmptyState(
+                        iconRes = R.drawable.ic_tab_journal,
+                        title = "Журнал пуст",
+                        text = "Здесь появится запись о каждом сканировании сети.",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp)
+                    )
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(history, key = { it.id ?: it.startedAt }) { scan ->
-                        ListCard(
-                            onClick = {
-                                selectedScan = scan
-                                scan.id?.let { viewModel.loadDevicesForScan(it) }
-                            }
-                        ) {
-                            IconBadge(iconRes = R.drawable.ic_tab_journal)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = formatDateTime(scan.startedAt),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = devicesCountText(scan.deviceCount),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                items(history, key = { it.id ?: it.startedAt }) { scan ->
+                    ListCard(
+                        containerColor = MaterialTheme.appColors.scanCardTint,
+                        onClick = {
+                            selectedScan = scan
+                            scan.id?.let { viewModel.loadDevicesForScan(it) }
+                        }
+                    ) {
+                        IconBadge(iconRes = R.drawable.ic_tab_journal)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = formatDateTime(scan.startedAt),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = devicesCountText(scan.deviceCount),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.appColors.accent
+                            )
                         }
                     }
                 }
@@ -140,19 +134,33 @@ fun JournalScreen(
             onDismiss = { scanToDelete = null }
         )
     }
+}
 
-    if (showDeleteAll) {
-        ConfirmDialog(
-            title = "Очистить журнал?",
-            text = "Все записи о сканированиях будут удалены. Сами устройства останутся в списке.",
-            confirmText = "Очистить",
-            destructive = true,
-            onConfirm = {
-                viewModel.deleteAllScans()
-                showDeleteAll = false
-            },
-            onDismiss = { showDeleteAll = false }
-        )
+@Composable
+private fun JournalHero(count: Int) {
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = onPrimary
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(
+                text = "Журнал",
+                style = MaterialTheme.typography.headlineMedium
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = if (count == 0) {
+                    "История проверок сети пока пуста"
+                } else {
+                    "Выполнено сканирований: $count"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = onPrimary.copy(alpha = 0.85f)
+            )
+        }
     }
 }
 
@@ -198,7 +206,8 @@ private fun ScanDetailsScreen(
                 DeviceRow(
                     title = device.customName.ifBlank { device.title },
                     type = DeviceType.fromName(device.deviceType),
-                    ip = device.lastIp
+                    ip = device.lastIp,
+                    containerColor = MaterialTheme.appColors.scanCardTint
                 )
             }
 

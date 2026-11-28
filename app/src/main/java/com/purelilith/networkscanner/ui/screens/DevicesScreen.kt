@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,16 +31,15 @@ import com.purelilith.networkscanner.ui.components.ConfirmDialog
 import com.purelilith.networkscanner.ui.components.DetailOverlay
 import com.purelilith.networkscanner.ui.components.DeviceRow
 import com.purelilith.networkscanner.ui.components.EmptyState
-import com.purelilith.networkscanner.ui.components.HeaderIconButton
-import com.purelilith.networkscanner.ui.components.ScreenHeader
 import com.purelilith.networkscanner.ui.components.SearchField
+import com.purelilith.networkscanner.ui.components.devicesCountText
 import com.purelilith.networkscanner.ui.components.formatShortDate
 import com.purelilith.networkscanner.ui.components.rememberLastNonNull
+import com.purelilith.networkscanner.ui.theme.appColors
 
 @Composable
 fun DevicesScreen(
     viewModel: NetworkScannerViewModel,
-    onOpenBlacklist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val knownDevices by viewModel.knownDevices.collectAsState()
@@ -48,7 +50,6 @@ fun DevicesScreen(
     var selectedKey by remember { mutableStateOf<String?>(null) }
     var deviceToIgnore by remember { mutableStateOf<DeviceEntity?>(null) }
     var deviceToDelete by remember { mutableStateOf<DeviceEntity?>(null) }
-    var showDeleteAll by remember { mutableStateOf(false) }
 
     val scannedThisSession = lastScanTime != null
     val onlineIps = remember(scanResult) { scanResult.map { it.ip }.toSet() }
@@ -74,71 +75,61 @@ fun DevicesScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            ScreenHeader(
-                title = "Устройства",
-                subtitle = if (knownDevices.isEmpty()) null else "Сохранено: ${knownDevices.size}",
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
-                actions = {
-                    HeaderIconButton(
-                        iconRes = R.drawable.ic_act_block,
-                        description = "Чёрный список",
-                        onClick = onOpenBlacklist
-                    )
-                    HeaderIconButton(
-                        iconRes = R.drawable.ic_act_delete_sweep,
-                        description = "Удалить все устройства",
-                        onClick = { showDeleteAll = true },
-                        enabled = knownDevices.isNotEmpty()
-                    )
-                }
-            )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                DevicesHero(count = knownDevices.size)
+            }
 
             if (knownDevices.isEmpty()) {
-                EmptyState(
-                    iconRes = R.drawable.ic_dev_unknown,
-                    title = "Пока пусто",
-                    text = "Устройства появятся здесь после первого сканирования.",
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
+                item {
+                    EmptyState(
+                        iconRes = R.drawable.ic_dev_unknown,
+                        title = "Пока пусто",
+                        text = "Устройства появятся здесь после первого сканирования.",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp)
+                    )
+                }
             } else {
-                SearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = "Поиск по названию, IP или типу",
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
-                )
+                item {
+                    SearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = "Поиск по названию, IP или типу",
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                    )
+                }
 
                 if (visibleDevices.isEmpty()) {
-                    Text(
-                        text = "Ничего не найдено",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                    )
+                    item {
+                        Text(
+                            text = "Ничего не найдено",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                        )
+                    }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(visibleDevices, key = { it.deviceKey }) { device ->
-                            val type = DeviceType.fromName(device.deviceType)
-                            val online: Boolean? =
-                                if (scannedThisSession) device.lastIp in onlineIps else null
+                    items(visibleDevices, key = { it.deviceKey }) { device ->
+                        val type = DeviceType.fromName(device.deviceType)
+                        val online: Boolean? =
+                            if (scannedThisSession) device.lastIp in onlineIps else null
 
-                            DeviceRow(
-                                title = device.customName.ifBlank { device.title },
-                                type = type,
-                                isGuess = device.typeIsGuess && type != DeviceType.UNKNOWN,
-                                ip = device.lastIp,
-                                isOnline = online,
-                                statusText = if (online == true) "В сети" else formatShortDate(device.lastSeen),
-                                onClick = { selectedKey = device.deviceKey }
-                            )
-                        }
+                        DeviceRow(
+                            title = device.customName.ifBlank { device.title },
+                            type = type,
+                            isGuess = device.typeIsGuess && type != DeviceType.UNKNOWN,
+                            ip = device.lastIp,
+                            isOnline = online,
+                            statusText = if (online == true) "В сети" else formatShortDate(device.lastSeen),
+                            containerColor = MaterialTheme.appColors.scanCardTint,
+                            onClick = { selectedKey = device.deviceKey }
+                        )
                     }
                 }
             }
@@ -185,18 +176,32 @@ fun DevicesScreen(
             onDismiss = { deviceToDelete = null }
         )
     }
+}
 
-    if (showDeleteAll) {
-        ConfirmDialog(
-            title = "Удалить все устройства?",
-            text = "Будут удалены все сохранённые устройства вместе с вашими названиями и типами. Журнал сканирований не изменится.",
-            confirmText = "Удалить все",
-            destructive = true,
-            onConfirm = {
-                viewModel.deleteAllDevices()
-                showDeleteAll = false
-            },
-            onDismiss = { showDeleteAll = false }
-        )
+@Composable
+private fun DevicesHero(count: Int) {
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = onPrimary
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(
+                text = "Устройства",
+                style = MaterialTheme.typography.headlineMedium
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = if (count == 0) {
+                    "Сохранённых устройств пока нет"
+                } else {
+                    "В памяти: ${devicesCountText(count)}"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = onPrimary.copy(alpha = 0.85f)
+            )
+        }
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,17 +22,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,11 +49,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.purelilith.networkscanner.R
+import com.purelilith.networkscanner.ui.components.ConfirmDialog
 import com.purelilith.networkscanner.ui.components.blockTouches
 import com.purelilith.networkscanner.ui.screens.BlacklistScreen
 import com.purelilith.networkscanner.ui.screens.DevicesScreen
 import com.purelilith.networkscanner.ui.screens.JournalScreen
 import com.purelilith.networkscanner.ui.screens.ScannerScreen
+import com.purelilith.networkscanner.ui.theme.NetworkScannerTheme
 import com.purelilith.networkscanner.ui.theme.appBackgroundBrush
 import com.purelilith.networkscanner.ui.theme.appColors
 
@@ -58,67 +67,191 @@ private enum class Tab(val title: String, @DrawableRes val iconRes: Int) {
 
 @Composable
 fun AppRoot() {
-    val viewModel: NetworkScannerViewModel = viewModel()
-    var currentTab by remember { mutableStateOf(Tab.Scanner) }
-    var showBlacklist by remember { mutableStateOf(false) }
+    val systemDark = isSystemInDarkTheme()
+    var darkTheme by rememberSaveable { mutableStateOf(systemDark) }
 
-    BackHandler(enabled = showBlacklist) {
-        showBlacklist = false
-    }
-    BackHandler(enabled = !showBlacklist && currentTab != Tab.Scanner) {
-        currentTab = Tab.Scanner
-    }
+    NetworkScannerTheme(darkTheme = darkTheme) {
+        val viewModel: NetworkScannerViewModel = viewModel()
+        val knownDevices by viewModel.knownDevices.collectAsState()
+        val scanHistory by viewModel.scanHistory.collectAsState()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(appBackgroundBrush())
-    ) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            bottomBar = {
-                FloatingTabBar(
-                    selectedIndex = currentTab.ordinal,
-                    onSelect = { index ->
-                        showBlacklist = false
-                        currentTab = Tab.entries[index]
-                    }
-                )
-            }
-        ) { innerPadding ->
-            Box(modifier = Modifier.padding(innerPadding)) {
-                Crossfade(
-                    targetState = currentTab,
-                    animationSpec = tween(durationMillis = 140),
-                    label = "tabCrossfade"
-                ) { tab ->
-                    when (tab) {
-                        Tab.Scanner -> ScannerScreen(viewModel = viewModel)
-                        Tab.Devices -> DevicesScreen(
-                            viewModel = viewModel,
-                            onOpenBlacklist = { showBlacklist = true }
+        var currentTab by remember { mutableStateOf(Tab.Scanner) }
+        var showBlacklist by remember { mutableStateOf(false) }
+        var showClearDevices by remember { mutableStateOf(false) }
+        var showClearJournal by remember { mutableStateOf(false) }
+
+        BackHandler(enabled = showBlacklist) {
+            showBlacklist = false
+        }
+        BackHandler(enabled = !showBlacklist && currentTab != Tab.Scanner) {
+            currentTab = Tab.Scanner
+        }
+
+        val canClearCurrent = when (currentTab) {
+            Tab.Scanner -> false
+            Tab.Devices -> knownDevices.isNotEmpty()
+            Tab.Journal -> scanHistory.isNotEmpty()
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(appBackgroundBrush())
+        ) {
+            Scaffold(
+                containerColor = Color.Transparent,
+                topBar = {
+                    if (!showBlacklist) {
+                        GlobalTopBar(
+                            darkTheme = darkTheme,
+                            canClear = canClearCurrent,
+                            onToggleTheme = { darkTheme = !darkTheme },
+                            onOpenBlacklist = { showBlacklist = true },
+                            onClearClick = {
+                                when (currentTab) {
+                                    Tab.Devices -> showClearDevices = true
+                                    Tab.Journal -> showClearJournal = true
+                                    Tab.Scanner -> Unit
+                                }
+                            }
                         )
-                        Tab.Journal -> JournalScreen(viewModel = viewModel)
                     }
-                }
-
-                AnimatedVisibility(
-                    visible = showBlacklist,
-                    enter = fadeIn(animationSpec = tween(150)) +
-                            scaleIn(initialScale = 0.97f, animationSpec = tween(150)),
-                    exit = fadeOut(animationSpec = tween(120))
-                ) {
-                    BlacklistScreen(
-                        viewModel = viewModel,
-                        onBack = { showBlacklist = false },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .blockTouches()
+                },
+                bottomBar = {
+                    FloatingTabBar(
+                        selectedIndex = currentTab.ordinal,
+                        onSelect = { index ->
+                            showBlacklist = false
+                            currentTab = Tab.entries[index]
+                        }
                     )
                 }
+            ) { innerPadding ->
+                Box(modifier = Modifier.padding(innerPadding)) {
+                    Crossfade(
+                        targetState = currentTab,
+                        animationSpec = tween(durationMillis = 140),
+                        label = "tabCrossfade"
+                    ) { tab ->
+                        when (tab) {
+                            Tab.Scanner -> ScannerScreen(viewModel = viewModel)
+                            Tab.Devices -> DevicesScreen(viewModel = viewModel)
+                            Tab.Journal -> JournalScreen(viewModel = viewModel)
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showBlacklist,
+                        enter = fadeIn(animationSpec = tween(150)) +
+                                scaleIn(initialScale = 0.97f, animationSpec = tween(150)),
+                        exit = fadeOut(animationSpec = tween(120))
+                    ) {
+                        BlacklistScreen(
+                            viewModel = viewModel,
+                            onBack = { showBlacklist = false },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background)
+                                .blockTouches()
+                        )
+                    }
+                }
+            }
+
+            if (showClearDevices) {
+                ConfirmDialog(
+                    title = "Удалить все устройства?",
+                    text = "Будут удалены все сохранённые устройства вместе с вашими названиями и типами. Журнал сканирований не изменится.",
+                    confirmText = "Удалить все",
+                    destructive = true,
+                    onConfirm = {
+                        viewModel.deleteAllDevices()
+                        showClearDevices = false
+                    },
+                    onDismiss = { showClearDevices = false }
+                )
+            }
+
+            if (showClearJournal) {
+                ConfirmDialog(
+                    title = "Очистить журнал?",
+                    text = "Все записи о сканированиях будут удалены. Сами устройства останутся в списке.",
+                    confirmText = "Очистить",
+                    destructive = true,
+                    onConfirm = {
+                        viewModel.deleteAllScans()
+                        showClearJournal = false
+                    },
+                    onDismiss = { showClearJournal = false }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun GlobalTopBar(
+    darkTheme: Boolean,
+    canClear: Boolean,
+    onToggleTheme: () -> Unit,
+    onOpenBlacklist: () -> Unit,
+    onClearClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TopSquareActionButton(
+                iconRes = if (darkTheme) R.drawable.ic_light_mode else R.drawable.ic_dark_mode,
+                description = if (darkTheme) "Включить светлую тему" else "Включить тёмную тему",
+                onClick = onToggleTheme
+            )
+
+            TopSquareActionButton(
+                iconRes = R.drawable.ic_act_block,
+                description = "Чёрный список",
+                onClick = onOpenBlacklist
+            )
+
+            TopSquareActionButton(
+                iconRes = R.drawable.ic_act_delete_sweep,
+                description = "Очистить список",
+                enabled = canClear,
+                onClick = onClearClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopSquareActionButton(
+    @DrawableRes iconRes: Int,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+            contentColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        ),
+        modifier = Modifier.size(44.dp)
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            modifier = Modifier.size(21.dp)
+        )
     }
 }
 

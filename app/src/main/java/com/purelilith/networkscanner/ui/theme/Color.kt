@@ -2,6 +2,7 @@ package com.purelilith.networkscanner.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// Светлая тема
 val LightBackground = Color(0xFFF1F5F9)
 val LightSurface = Color(0xFFE2E8F0)
 val LightText = Color(0xFF0F172A)
@@ -12,6 +13,7 @@ val LightAccent = Color(0xFF0D9488)
 val LightBadgeBackground = Color(0xFFCBD5E1)
 val LightBadgeIcon = Color(0xFF1E293B)
 
+// Тёмная тема
 val DarkBackground = Color(0xFF0F172A)
 val DarkSurface = Color(0xFF1E293B)
 val DarkText = Color(0xFFF8FAFC)
