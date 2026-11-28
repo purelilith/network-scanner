@@ -1,10 +1,14 @@
 package com.purelilith.networkscanner.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -52,10 +56,25 @@ fun DetailOverlay(
 ) {
     AnimatedVisibility(
         visible = visible,
-        modifier = modifier,
-        enter = fadeIn(animationSpec = tween(150)) +
-                scaleIn(initialScale = 0.97f, animationSpec = tween(150)),
-        exit = fadeOut(animationSpec = tween(120))
+        modifier = modifier.fillMaxSize(),
+        enter = fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                slideInVertically(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    initialOffsetY = { it / 14 }
+                ) +
+                scaleIn(
+                    initialScale = 0.96f,
+                    animationSpec = tween(260, easing = FastOutSlowInEasing)
+                ),
+        exit = fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
+                slideOutVertically(
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    targetOffsetY = { it / 18 }
+                ) +
+                scaleOut(
+                    targetScale = 0.97f,
+                    animationSpec = tween(200, easing = FastOutSlowInEasing)
+                )
     ) {
         Box(
             modifier = Modifier

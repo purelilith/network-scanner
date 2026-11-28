@@ -3,32 +3,43 @@ package com.purelilith.networkscanner.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.purelilith.networkscanner.R
 import com.purelilith.networkscanner.data.base.DeviceEntity
+import com.purelilith.networkscanner.data.scanner.DeviceType
 import com.purelilith.networkscanner.data.scanner.NameSource
 import com.purelilith.networkscanner.ui.NetworkScannerViewModel
+import com.purelilith.networkscanner.ui.components.AppButton
+import com.purelilith.networkscanner.ui.components.ButtonKind
 import com.purelilith.networkscanner.ui.components.HeaderIconButton
 import com.purelilith.networkscanner.ui.components.InfoLine
 import com.purelilith.networkscanner.ui.components.ScreenHeader
 import com.purelilith.networkscanner.ui.components.SectionTitle
 import com.purelilith.networkscanner.ui.components.formatDateTime
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeviceDetailsScreen(
     device: DeviceEntity,
@@ -39,10 +50,16 @@ fun DeviceDetailsScreen(
     LaunchedEffect(device.deviceKey) {
         viewModel.selectDeviceForDetails(device.deviceKey)
     }
+
+    var nameInput by remember(device.deviceKey, device.customName) {
+        mutableStateOf(device.customName)
+    }
+
     val seenTimes by viewModel.selectedDeviceSeenTimes.collectAsState()
     val seenTexts = remember(seenTimes) { seenTimes.take(8).map { formatDateTime(it) } }
     val firstSeenText = remember(device.firstSeen) { formatDateTime(device.firstSeen) }
     val lastSeenText = remember(device.lastSeen) { formatDateTime(device.lastSeen) }
+    val currentType = DeviceType.fromName(device.deviceType)
 
     val nameSourceLabel = NameSource.entries
         .firstOrNull { it.name == device.nameSource }?.label ?: "—"
@@ -74,6 +91,54 @@ fun DeviceDetailsScreen(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            DetailsCard(title = "Название и тип") {
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    singleLine = true,
+                    label = { Text("Своё название") },
+                    placeholder = { Text(device.title) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(
+                        text = "Сохранить",
+                        onClick = {
+                            viewModel.updateCustomName(device.deviceKey, nameInput.trim())
+                        },
+                        enabled = nameInput.trim() != device.customName,
+                        kind = ButtonKind.Tonal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (device.customName.isNotBlank()) {
+                        AppButton(
+                            text = "Сбросить",
+                            onClick = {
+                                nameInput = ""
+                                viewModel.updateCustomName(device.deviceKey, "")
+                            },
+                            kind = ButtonKind.Plain
+                        )
+                    }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    DeviceType.entries.forEach { type ->
+                        FilterChip(
+                            selected = type == currentType,
+                            onClick = {
+                                viewModel.updateDeviceType(device.deviceKey, type.name)
+                            },
+                            label = { Text(type.label) }
+                        )
+                    }
+                }
+            }
+
             DetailsCard(title = "Сведения") {
                 InfoLine("Имя хоста", device.hostname ?: "—")
                 InfoLine("Название определено", nameSourceLabel)

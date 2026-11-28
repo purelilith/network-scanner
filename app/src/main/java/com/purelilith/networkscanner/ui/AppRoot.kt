@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,11 +48,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.purelilith.networkscanner.R
+import com.purelilith.networkscanner.data.base.ScanEntity
 import com.purelilith.networkscanner.ui.components.ConfirmDialog
-import com.purelilith.networkscanner.ui.components.blockTouches
+import com.purelilith.networkscanner.ui.components.DetailOverlay
+import com.purelilith.networkscanner.ui.components.formatDateTime
+import com.purelilith.networkscanner.ui.components.rememberLastNonNull
 import com.purelilith.networkscanner.ui.screens.BlacklistScreen
+import com.purelilith.networkscanner.ui.screens.DeviceDetailsScreen
 import com.purelilith.networkscanner.ui.screens.DevicesScreen
 import com.purelilith.networkscanner.ui.screens.JournalScreen
+import com.purelilith.networkscanner.ui.screens.ScanDetailsScreen
 import com.purelilith.networkscanner.ui.screens.ScannerScreen
 import com.purelilith.networkscanner.ui.theme.NetworkScannerTheme
 import com.purelilith.networkscanner.ui.theme.appBackgroundBrush
@@ -74,17 +78,32 @@ fun AppRoot() {
         val viewModel: NetworkScannerViewModel = viewModel()
         val knownDevices by viewModel.knownDevices.collectAsState()
         val scanHistory by viewModel.scanHistory.collectAsState()
+        val scanDevices by viewModel.selectedScanDevices.collectAsState()
 
         var currentTab by remember { mutableStateOf(Tab.Scanner) }
         var showBlacklist by remember { mutableStateOf(false) }
-        var isDetailOpen by remember { mutableStateOf(false) }
+        var selectedDeviceKey by remember { mutableStateOf<String?>(null) }
+        var selectedScan by remember { mutableStateOf<ScanEntity?>(null) }
+        var scanToDelete by remember { mutableStateOf<ScanEntity?>(null) }
         var showClearDevices by remember { mutableStateOf(false) }
         var showClearJournal by remember { mutableStateOf(false) }
 
+        val selectedDevice = knownDevices.firstOrNull { it.deviceKey == selectedDeviceKey }
+        val shownDevice = rememberLastNonNull(selectedDevice)
+        val shownScan = rememberLastNonNull(selectedScan)
+
+        val hasOverlay = showBlacklist || selectedDevice != null || selectedScan != null
+
+        BackHandler(enabled = selectedDevice != null) {
+            selectedDeviceKey = null
+        }
+        BackHandler(enabled = selectedScan != null) {
+            selectedScan = null
+        }
         BackHandler(enabled = showBlacklist) {
             showBlacklist = false
         }
-        BackHandler(enabled = !showBlacklist && !isDetailOpen && currentTab != Tab.Scanner) {
+        BackHandler(enabled = !hasOverlay && currentTab != Tab.Scanner) {
             currentTab = Tab.Scanner
         }
 
@@ -102,28 +121,27 @@ fun AppRoot() {
             Scaffold(
                 containerColor = Color.Transparent,
                 topBar = {
-                    if (!showBlacklist && !isDetailOpen) {
-                        GlobalTopBar(
-                            darkTheme = darkTheme,
-                            canClear = canClearCurrent,
-                            onToggleTheme = { darkTheme = !darkTheme },
-                            onOpenBlacklist = { showBlacklist = true },
-                            onClearClick = {
-                                when (currentTab) {
-                                    Tab.Devices -> showClearDevices = true
-                                    Tab.Journal -> showClearJournal = true
-                                    Tab.Scanner -> Unit
-                                }
+                    GlobalTopBar(
+                        darkTheme = darkTheme,
+                        canClear = canClearCurrent,
+                        onToggleTheme = { darkTheme = !darkTheme },
+                        onOpenBlacklist = { showBlacklist = true },
+                        onClearClick = {
+                            when (currentTab) {
+                                Tab.Devices -> showClearDevices = true
+                                Tab.Journal -> showClearJournal = true
+                                Tab.Scanner -> Unit
                             }
-                        )
-                    }
+                        }
+                    )
                 },
                 bottomBar = {
                     FloatingTabBar(
                         selectedIndex = currentTab.ordinal,
                         onSelect = { index ->
                             showBlacklist = false
-                            isDetailOpen = false
+                            selectedDeviceKey = null
+                            selectedScan = null
                             currentTab = Tab.entries[index]
                         }
                     )
@@ -138,35 +156,65 @@ fun AppRoot() {
                         when (tab) {
                             Tab.Scanner -> ScannerScreen(
                                 viewModel = viewModel,
-                                onDetailOpenChange = { isDetailOpen = it }
+                                onDeviceClick = { selectedDeviceKey = it }
                             )
                             Tab.Devices -> DevicesScreen(
                                 viewModel = viewModel,
-                                onDetailOpenChange = { isDetailOpen = it }
+                                onDeviceClick = { selectedDeviceKey = it }
                             )
                             Tab.Journal -> JournalScreen(
                                 viewModel = viewModel,
-                                onDetailOpenChange = { isDetailOpen = it }
+                                onScanClick = { scan ->
+                                    selectedScan = scan
+                                    scan.id?.let { viewModel.loadDevicesForScan(it) }
+                                }
                             )
                         }
                     }
-
-                    AnimatedVisibility(
-                        visible = showBlacklist,
-                        enter = fadeIn(animationSpec = tween(150)) +
-                                scaleIn(initialScale = 0.97f, animationSpec = tween(150)),
-                        exit = fadeOut(animationSpec = tween(120))
-                    ) {
-                        BlacklistScreen(
-                            viewModel = viewModel,
-                            onBack = { showBlacklist = false },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.background)
-                                .blockTouches()
-                        )
-                    }
                 }
+            }
+
+            DetailOverlay(visible = selectedDevice != null) {
+                if (shownDevice != null) {
+                    DeviceDetailsScreen(
+                        device = shownDevice,
+                        viewModel = viewModel,
+                        onBack = { selectedDeviceKey = null }
+                    )
+                }
+            }
+
+            DetailOverlay(visible = selectedScan != null) {
+                if (shownScan != null) {
+                    ScanDetailsScreen(
+                        scan = shownScan,
+                        devices = scanDevices,
+                        onBack = { selectedScan = null },
+                        onDelete = { scanToDelete = shownScan }
+                    )
+                }
+            }
+
+            DetailOverlay(visible = showBlacklist) {
+                BlacklistScreen(
+                    viewModel = viewModel,
+                    onBack = { showBlacklist = false }
+                )
+            }
+
+            scanToDelete?.let { scan ->
+                ConfirmDialog(
+                    title = "Удалить сканирование?",
+                    text = "Запись от ${formatDateTime(scan.startedAt)} будет удалена. Сами устройства останутся в списке.",
+                    confirmText = "Удалить",
+                    destructive = true,
+                    onConfirm = {
+                        scan.id?.let { viewModel.deleteScan(it) }
+                        scanToDelete = null
+                        selectedScan = null
+                    },
+                    onDismiss = { scanToDelete = null }
+                )
             }
 
             if (showClearDevices) {

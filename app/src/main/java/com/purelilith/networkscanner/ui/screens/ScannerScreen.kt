@@ -1,9 +1,7 @@
 package com.purelilith.networkscanner.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,7 +23,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,12 +35,10 @@ import com.purelilith.networkscanner.data.scanner.DeviceType
 import com.purelilith.networkscanner.ui.NetworkScannerViewModel
 import com.purelilith.networkscanner.ui.components.AppButton
 import com.purelilith.networkscanner.ui.components.ButtonKind
-import com.purelilith.networkscanner.ui.components.DetailOverlay
 import com.purelilith.networkscanner.ui.components.DeviceRow
 import com.purelilith.networkscanner.ui.components.SectionTitle
 import com.purelilith.networkscanner.ui.components.StatusDot
 import com.purelilith.networkscanner.ui.components.devicesWord
-import com.purelilith.networkscanner.ui.components.rememberLastNonNull
 import com.purelilith.networkscanner.ui.formatLastScanTime
 import com.purelilith.networkscanner.ui.theme.appColors
 import kotlinx.coroutines.delay
@@ -51,7 +46,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun ScannerScreen(
     viewModel: NetworkScannerViewModel,
-    onDetailOpenChange: (Boolean) -> Unit = {},
+    onDeviceClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val devices by viewModel.devices.collectAsState()
@@ -74,78 +69,54 @@ fun ScannerScreen(
         devices.filter { it.ip !in ignoredIps }
     }
 
-    var selectedKey by remember { mutableStateOf<String?>(null) }
-    val selectedDevice = knownDevices.firstOrNull { it.deviceKey == selectedKey }
-    val shownDevice = rememberLastNonNull(selectedDevice)
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            ScanHero(
+                count = visibleDevices.size,
+                lastScanText = lastScanTime?.let { formatLastScanTime(it, now) },
+                isScanning = isScanning,
+                onScan = { viewModel.startScan() }
+            )
+        }
 
-    LaunchedEffect(selectedDevice != null) {
-        onDetailOpenChange(selectedDevice != null)
-    }
-
-    BackHandler(enabled = selectedDevice != null) {
-        selectedKey = null
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        if (lastScanTime != null && !isScanning && visibleDevices.isEmpty()) {
             item {
-                ScanHero(
-                    count = visibleDevices.size,
-                    lastScanText = lastScanTime?.let { formatLastScanTime(it, now) },
-                    isScanning = isScanning,
-                    onScan = { viewModel.startScan() }
-                )
-            }
-
-            if (lastScanTime != null && !isScanning && visibleDevices.isEmpty()) {
-                item {
-                    Text(
-                        text = "Устройства не найдены. Проверьте, что телефон подключён к Wi-Fi.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-            }
-
-            if (visibleDevices.isNotEmpty()) {
-                item {
-                    SectionTitle(
-                        text = "Найденные устройства",
-                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
-                    )
-                }
-            }
-
-            items(visibleDevices, key = { it.ip }) { device ->
-                val entity = knownByIp[device.ip]
-                val title = entity?.customName?.takeIf { it.isNotBlank() } ?: device.name.title
-                val type = if (entity != null) DeviceType.fromName(entity.deviceType) else device.type
-
-                DeviceRow(
-                    title = title,
-                    type = type,
-                    ip = device.ip,
-                    isOnline = true,
-                    allowMultilineTitle = true,
-                    containerColor = MaterialTheme.appColors.scanCardTint,
-                    onClick = if (entity != null) ({ selectedKey = entity.deviceKey }) else null
+                Text(
+                    text = "Устройства не найдены. Проверьте, что телефон подключён к Wi-Fi.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
                 )
             }
         }
 
-        DetailOverlay(visible = selectedDevice != null) {
-            if (shownDevice != null) {
-                DeviceDetailsScreen(
-                    device = shownDevice,
-                    viewModel = viewModel,
-                    onBack = { selectedKey = null }
+        if (visibleDevices.isNotEmpty()) {
+            item {
+                SectionTitle(
+                    text = "Найденные устройства",
+                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                 )
             }
+        }
+
+        items(visibleDevices, key = { it.ip }) { device ->
+            val entity = knownByIp[device.ip]
+            val title = entity?.customName?.takeIf { it.isNotBlank() } ?: device.name.title
+            val type = if (entity != null) DeviceType.fromName(entity.deviceType) else device.type
+
+            DeviceRow(
+                title = title,
+                type = type,
+                ip = device.ip,
+                isOnline = true,
+                allowMultilineTitle = true,
+                containerColor = MaterialTheme.appColors.scanCardTint,
+                onClick = if (entity != null) ({ onDeviceClick(entity.deviceKey) }) else null
+            )
         }
     }
 }
