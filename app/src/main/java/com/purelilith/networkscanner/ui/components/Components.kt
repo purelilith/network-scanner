@@ -251,7 +251,10 @@ fun ScreenHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        navigationIcon?.invoke()
+        if (navigationIcon != null) {
+            navigationIcon()
+            Spacer(modifier = Modifier.width(12.dp))
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -282,12 +285,13 @@ fun HeaderIconButton(
     FilledTonalIconButton(
         onClick = onClick,
         enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.size(44.dp)
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = description,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(21.dp)
         )
     }
 }

@@ -141,8 +141,6 @@ fun DevicesScreen(
                     device = shownDevice,
                     viewModel = viewModel,
                     onBack = { selectedKey = null },
-                    onIgnore = { deviceToIgnore = shownDevice },
-                    onDelete = { deviceToDelete = shownDevice }
                 )
             }
         }
