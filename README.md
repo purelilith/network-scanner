@@ -8,10 +8,10 @@ Android-приложение, которое показывает, кто под
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/scanner.png" width="200" alt="Сканер"><br><sub>Сканер</sub></td>
-    <td align="center"><img src="docs/screenshots/devices.png" width="200" alt="Устройства"><br><sub>Устройства</sub></td>
-    <td align="center"><img src="docs/screenshots/device-details.png" width="200" alt="Подробности устройства"><br><sub>Подробности</sub></td>
-    <td align="center"><img src="docs/screenshots/journal.png" width="200" alt="Журнал"><br><sub>Журнал</sub></td>
+    <img width="150" height="298" alt="image" src="https://github.com/user-attachments/assets/146a7cb6-88f1-4006-ae06-e73ad094a84a" />
+    <img width="150" height="298" alt="image" src="https://github.com/user-attachments/assets/d8f235a0-d3db-46f1-84e5-91003f355227" />
+    <img width="150" height="298" alt="image" src="https://github.com/user-attachments/assets/d5cb45e6-a58d-49b8-b50d-a44f35d92a91" />
+    <img width="150" height="298" alt="image" src="https://github.com/user-attachments/assets/321488d5-85af-4583-bc86-393d814f3de2" />
   </tr>
 </table>
 
