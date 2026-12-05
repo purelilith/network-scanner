@@ -129,6 +129,7 @@ app/src/main/res/raw/name_rules.json   правила определения н�
 
 ## Сборка и запуск
 
+Можно скачать файл из релиза или запустить в Android Studio на эмуляторе.
 1. Склонируйте репозиторий:
    ```
    git clone https://github.com/purelilith/network-scanner.git
