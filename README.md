@@ -2,8 +2,6 @@
 
 Android-приложение, которое показывает, кто подключён к вашей Wi-Fi сети. Находит устройства, определяет их название и тип, запоминает историю сканирований и позволяет назвать каждое устройство по-своему.
 
-> **In short:** an Android app that scans your local Wi-Fi network, identifies devices (name and type), and keeps a local history of scans. Kotlin · Jetpack Compose · Room.
-
 ## Скриншоты
 
 <table>
